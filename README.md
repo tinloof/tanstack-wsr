@@ -10,9 +10,11 @@ export const Route = createFileRoute("/dashboard")({
 });
 ```
 
-## Example
+## Examples
 
-[`examples/recipes`](./examples/recipes) — a local-first recipes app
+- [`examples/menu`](./examples/menu) — a minimalist restaurant menu. One `wsr`
+  route rendering static data: the smallest possible demo of the flag.
+- [`examples/recipes`](./examples/recipes) — a local-first recipes app
 
 <video src="https://github.com/user-attachments/assets/eb207b28-93c8-4865-adef-9bc009b9c94f" controls muted playsinline width="100%">
   Your browser can't play embedded video —
