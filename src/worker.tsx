@@ -7,8 +7,14 @@ import {
 import { renderRouterToString } from "@tanstack/react-router/ssr/server";
 import { isResolvedRedirect } from "@tanstack/router-core";
 import { attachRouterServerSsrUtils } from "@tanstack/router-core/ssr/server";
-import { dispatchWorkerRoute, isWorkerRouteRequest } from "./worker-fetch";
+import {
+	dispatchWorkerRoute,
+	isWorkerRouteRequest,
+	WSR_FALLTHROUGH,
+} from "./worker-fetch";
 import "./types";
+
+export { WSR_FALLTHROUGH } from "./worker-fetch";
 
 // Start's client runtime resolves options via `window.__TSS_START_OPTIONS__`
 // (server functions get compiled to client-side RPCs in the worker bundle). A
@@ -178,6 +184,9 @@ export async function renderRequest(
 	// chain decides wsr vs origin passthrough).
 	const redirect = router.state.redirect;
 	if (isResolvedRedirect(redirect)) {
+		// The fall-through sentinel: the route couldn't decide in-worker, so let
+		// the origin answer this navigation instead of redirecting.
+		if (redirect.options.href === WSR_FALLTHROUGH) return fetch(request);
 		const headers = new Headers(redirect.headers);
 		headers.set("Location", redirect.options.href);
 		return new Response(null, {

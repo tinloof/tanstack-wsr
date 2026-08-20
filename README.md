@@ -189,15 +189,43 @@ Notes:
   `broadcastToClients(message)` from a handler and have pages listen on
   `navigator.serviceWorker` to `router.invalidate()`.
 
+## Gates: fall through, don't redirect
+
+A worker-side auth gate decides from **device state** (IndexedDB — httpOnly
+cookies aren't readable in a service worker), and device state can be
+unreadable in a way the gate can't tell apart from "signed out": in Chromium,
+an IDB write committed by the page isn't always visible from the
+service-worker process right away (it shows up seconds later). Redirecting on
+that miss sends a fully live session to `/login` — the exact flash worker
+rendering exists to remove.
+
+When the gate can't decide, **fall through** to the origin instead and let the
+client-side gate decide with same-process reads:
+
+```ts
+import { redirect } from "@tanstack/react-router";
+import { WSR_FALLTHROUGH } from "@tinloof/tanstack-wsr/worker-fetch";
+
+beforeLoad: async () => {
+  const session = await readDeviceSession(); // IDB
+  if (!session) throw redirect({ href: WSR_FALLTHROUGH }); // origin answers
+},
+```
+
+The worker answers a `WSR_FALLTHROUGH` redirect with origin pass-through
+(`fetch(request)`), not a redirect Response. The client router never matches
+the sentinel path, so the branch is inert during in-app navigation.
+
 ## API
 
 - `@tinloof/tanstack-wsr/vite` → `tanstackWsr({ router?, entry? })` — the Vite
   plugin (`router` defaults to `./src/router`, must export `getRouter`).
 - `@tinloof/tanstack-wsr/react` → `<WsrRegister hot? />` — registers `/sw.js`;
   pass `import.meta.hot` for the dev auto-update bridge.
-- `@tinloof/tanstack-wsr/worker-fetch` → `workerFetch(path, init)` and
-  `broadcastToClients(message)`; the `worker` route option declares the handlers
-  — see [Worker routes](#worker-routes).
+- `@tinloof/tanstack-wsr/worker-fetch` → `workerFetch(path, init)`,
+  `broadcastToClients(message)`, and `WSR_FALLTHROUGH` (see
+  [Gates](#gates-fall-through-dont-redirect)); the `worker` route option
+  declares the handlers — see [Worker routes](#worker-routes).
 
 ## How it works
 

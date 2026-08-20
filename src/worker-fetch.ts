@@ -17,6 +17,16 @@ import type { WorkerRouteHandler } from "./types";
 
 export type { WorkerRouteHandler, WorkerRouteMethod } from "./types";
 
+/**
+ * Sentinel redirect href: `throw redirect({ href: WSR_FALLTHROUGH })` from a
+ * `beforeLoad`/`loader` to make the worker render pass the navigation through
+ * to the origin instead of emitting a redirect Response. For gates that can't
+ * decide in-worker (e.g. device IndexedDB state not yet visible from the SW) —
+ * the origin answers and the client-side gate decides with same-process reads.
+ * The client router never matches this path, so it's inert on the main thread.
+ */
+export const WSR_FALLTHROUGH = "/__wsr-fallthrough";
+
 type GetRouter = (history?: RouterHistory) => AnyRouter;
 
 function inWorker(): boolean {
