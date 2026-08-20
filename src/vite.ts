@@ -72,9 +72,13 @@ const NODE_STREAM_STUB = `
 // Satisfies the static `node:stream` / `node:stream/web` imports pulled in by
 // TanStack's STREAMING SSR renderer (the worker only calls the *string* renderer,
 // so this never executes). A browser service worker has no node:stream.
-function nodeStreamStub(): Plugin {
+/** @internal exported for tests; not part of the public API. */
+export function nodeStreamStub(): Plugin {
 	return {
 		name: "tanstack-wsr:node-stream-stub",
+		// Before vite:resolve, which would externalize node:stream to
+		// __vite-browser-external ahead of any normal plugin.
+		enforce: "pre",
 		resolveId(id) {
 			return /^node:stream(\/web)?$/.test(id) ? NODE_STREAM_STUB_ID : null;
 		},
